@@ -21,7 +21,7 @@ password in `board/raspberrypi5/logtel-overlay/etc/wpa_supplicant.conf` before t
 |---|---|
 | `package/simon_says/` | The game's package. Buildroot downloads the game from GitHub, by its version tag |
 | `package/Config.in` | Adds the package to the menu, under "Developer Packages" |
-| `configs/trn_raspberrypi5_defconfig` | Turns on the game, rsyslog, NTP and the timezone, and makes the filesystem 200 MB |
+| `configs/trn_raspberrypi5_defconfig` | Turns on the game, SSH (dropbear), rsyslog, NTP and the timezone |
 | `board/raspberrypi/config_5.txt` | Turns on PWM on GPIO 12, for the buzzer |
 | `board/raspberrypi/logtel-overlay/etc/rsyslog.conf` | Where the system's messages go |
 
