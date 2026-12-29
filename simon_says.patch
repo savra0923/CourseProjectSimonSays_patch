@@ -1,0 +1,125 @@
+diff -ruN --no-dereference original/board/raspberrypi/config_5.txt modified/board/raspberrypi/config_5.txt
+--- original/board/raspberrypi/config_5.txt	2026-11-06 20:38:05.000000000 +0200
++++ modified/board/raspberrypi/config_5.txt	2026-12-29 13:41:38.807560948 +0200
+@@ -16,3 +16,6 @@
+ # Enable UART0 for serial console on ttyAMA0
+ dtparam=uart0=on
+ enable_rp1_uart=1
++
++#Enable PWM
++dtoverlay=pwm,pin=12,func=4
+diff -ruN --no-dereference original/board/raspberrypi/logtel-overlay/etc/rsyslog.conf modified/board/raspberrypi/logtel-overlay/etc/rsyslog.conf
+--- original/board/raspberrypi/logtel-overlay/etc/rsyslog.conf	1970-01-01 02:00:00.000000000 +0200
++++ modified/board/raspberrypi/logtel-overlay/etc/rsyslog.conf	2026-12-29 13:41:38.807560948 +0200
+@@ -0,0 +1,12 @@
++# Where messages come from
++module(load="imuxsock")   # programs that call syslog()
++module(load="imklog")     # the Linux kernel
++
++# Rules that packages add, such as simon_says.conf from the game
++include(file="/etc/rsyslog.d/*.conf" mode="optional")
++
++# Everything else goes to /tmp (RAM), so it is deleted when the Pi turns off
++# At 200 KB, rsyslog deletes it and starts a new one, so it cannot fill the RAM
++*.* action(type="omfile" file="/tmp/messages"
++           rotation.sizeLimit="200k"
++           rotation.sizeLimitCommand="/bin/rm /tmp/messages")
+diff -ruN --no-dereference original/configs/trn_raspberrypi5_defconfig modified/configs/trn_raspberrypi5_defconfig
+--- original/configs/trn_raspberrypi5_defconfig	2026-11-07 21:50:11.000000000 +0200
++++ modified/configs/trn_raspberrypi5_defconfig	2026-12-29 14:38:55.152248759 +0200
+@@ -9,6 +9,8 @@
+ BR2_DOWNLOAD_FORCE_CHECK_HASHES=y
+ BR2_TARGET_GENERIC_ROOT_PASSWD="root"
+ BR2_SYSTEM_DHCP="eth0"
++BR2_TARGET_TZ_INFO=y
++BR2_TARGET_LOCALTIME="Asia/Jerusalem"
+ BR2_ROOTFS_OVERLAY="board/raspberrypi5/logtel-overlay"
+ BR2_ROOTFS_POST_BUILD_SCRIPT="board/raspberrypi5/post-build.sh"
+ BR2_ROOTFS_POST_IMAGE_SCRIPT="board/raspberrypi5/post-image.sh"
+@@ -31,9 +33,12 @@
+ BR2_PACKAGE_RPI_FIRMWARE_CONFIG_FILE="board/raspberrypi5/config_5.txt"
+ BR2_PACKAGE_RPI_FIRMWARE_CMDLINE_FILE="board/raspberrypi5/cmdline_5.txt"
+ BR2_PACKAGE_I2C_TOOLS=y
+-BR2_PACKAGE_LIBGPIOD=y
+ BR2_PACKAGE_LIBGPIOD_TOOLS=y
++BR2_PACKAGE_SIMON_SAYS=y
+ BR2_PACKAGE_IW=y
++BR2_PACKAGE_NTP=y
++BR2_PACKAGE_NTP_SNTP=y
++BR2_PACKAGE_NTP_NTPQ=y
+ BR2_PACKAGE_WIRELESS_REGDB=y
+ BR2_PACKAGE_WPA_SUPPLICANT=y
+ BR2_PACKAGE_WPA_SUPPLICANT_WEXT=y
+@@ -51,9 +56,10 @@
+ BR2_PACKAGE_WPA_SUPPLICANT_WEP=y
+ BR2_PACKAGE_KMOD=y
+ BR2_PACKAGE_KMOD_TOOLS=y
++BR2_PACKAGE_RSYSLOG=y
+ BR2_TARGET_ROOTFS_EXT2=y
+ BR2_TARGET_ROOTFS_EXT2_4=y
+-BR2_TARGET_ROOTFS_EXT2_SIZE="120M"
++BR2_TARGET_ROOTFS_EXT2_SIZE="200M"
+ # BR2_TARGET_ROOTFS_TAR is not set
+ BR2_PACKAGE_HOST_DOSFSTOOLS=y
+ BR2_PACKAGE_HOST_GENIMAGE=y
+diff -ruN --no-dereference original/package/Config.in modified/package/Config.in
+--- original/package/Config.in	2026-09-04 18:31:57.000000000 +0300
++++ modified/package/Config.in	2026-12-29 13:41:38.822561060 +0200
+@@ -2400,6 +2400,10 @@
+ 	source "package/z3/Config.in"
+ endmenu
+ 
++menu "Developer Packages"
++	source "package/simon_says/Config.in"
++endmenu
++
+ menu "Networking applications"
+ 	source "package/aardvark-dns/Config.in"
+ 	source "package/aircrack-ng/Config.in"
+diff -ruN --no-dereference original/package/simon_says/Config.in modified/package/simon_says/Config.in
+--- original/package/simon_says/Config.in	1970-01-01 02:00:00.000000000 +0200
++++ modified/package/simon_says/Config.in	2026-12-29 14:38:39.318131596 +0200
+@@ -0,0 +1,13 @@
++config BR2_PACKAGE_SIMON_SAYS
++	bool "simon_says"
++	depends on BR2_PACKAGE_RSYSLOG
++	select BR2_PACKAGE_LIBGPIOD
++	select BR2_PACKAGE_C_PERIPHERY
++	select BR2_PACKAGE_MONIT # runtime: watches the game
++	help
++	  Simon Says memory game with LEDs, buttons and a buzzer.
++
++	  https://github.com/savra0923/CourseProjectSimonSays
++
++comment "simon_says needs rsyslog"
++	depends on !BR2_PACKAGE_RSYSLOG
+diff -ruN --no-dereference original/package/simon_says/simon_says.mk modified/package/simon_says/simon_says.mk
+--- original/package/simon_says/simon_says.mk	1970-01-01 02:00:00.000000000 +0200
++++ modified/package/simon_says/simon_says.mk	2026-12-29 14:38:39.320131611 +0200
+@@ -0,0 +1,26 @@
++################################################################################
++#
++# simon_says
++#
++################################################################################
++
++SIMON_SAYS_VERSION = v1.4
++SIMON_SAYS_SITE = $(call github,savra0923,CourseProjectSimonSays,$(SIMON_SAYS_VERSION))
++SIMON_SAYS_DEPENDENCIES = libgpiod c-periphery
++
++define SIMON_SAYS_BUILD_CMDS
++	$(MAKE) $(TARGET_CONFIGURE_OPTS) -C $(@D)
++endef
++
++define SIMON_SAYS_INSTALL_TARGET_CMDS
++	$(MAKE) $(TARGET_CONFIGURE_OPTS) DESTDIR=$(TARGET_DIR) -C $(@D) install
++endef
++
++define SIMON_SAYS_INSTALL_INIT_SYSV
++	$(INSTALL) -D -m 0755 $(@D)/system/S99simon_says \
++		$(TARGET_DIR)/etc/init.d/S99simon_says
++	$(INSTALL) -D -m 0755 $(@D)/system/S99monit \
++		$(TARGET_DIR)/etc/init.d/S99monit
++endef
++
++$(eval $(generic-package))
