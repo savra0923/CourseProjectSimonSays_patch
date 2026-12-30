@@ -36,14 +36,17 @@ patch -p1 < /path/to/CourseProjectSimonSays_patch/simon_says.patch
 ```
 
 ### 3. Set up the Wi-Fi
-The Pi has no battery for its clock, so it gets the time from the network. Put your network's name
-and password in `board/raspberrypi/logtel-overlay/etc/wpa_supplicant.conf`:
+The Pi has no battery for its clock, so it gets the time from the network. The patch adds my own
+networks. To use yours, change them in `board/raspberrypi/logtel-overlay/etc/wpa_supplicant.conf`:
 ```
 network={
 	ssid="your network"
 	psk="your password"
 }
 ```
+To keep the password itself out of the file, run `wpa_passphrase "your network"`, type the
+password, and copy only the `psk=` line without the `#`.
+
 Without a network the game still works, but the dates in its logs are wrong.
 
 ### 4. Build the image
@@ -82,6 +85,8 @@ ls /var/log/simon_says          # one log for each game
 | `configs/trn_raspberrypi5_defconfig` | Turns on the game, SSH (dropbear), rsyslog, NTP and the timezone (Asia/Jerusalem) |
 | `board/raspberrypi/config_5.txt` | Turns on PWM on GPIO 12, for the buzzer |
 | `board/raspberrypi/logtel-overlay/etc/rsyslog.conf` | Where the system's messages go |
+| `board/raspberrypi/logtel-overlay/etc/wpa_supplicant.conf` | Adds Wi-Fi networks |
+| `board/raspberrypi/permissions.txt` | Lets only root read `/etc/monitrc` and `/etc/wpa_supplicant.conf` (mode 600). `BR2_ROOTFS_DEVICE_TABLE` in the defconfig points to it |
 
 The package also turns on what the game needs: libgpiod, c-periphery and monit.
 

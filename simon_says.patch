@@ -1,6 +1,6 @@
-diff -ruN --no-dereference original/board/raspberrypi/config_5.txt modified/board/raspberrypi/config_5.txt
---- original/board/raspberrypi/config_5.txt	2026-12-29 21:41:14.887654557 +0200
-+++ modified/board/raspberrypi/config_5.txt	2026-12-29 21:41:18.348681057 +0200
+diff -ruN --no-dereference -x wpa_supplicant.conf original/board/raspberrypi/config_5.txt modified/board/raspberrypi/config_5.txt
+--- original/board/raspberrypi/config_5.txt	2026-11-06 20:38:05.000000000 +0200
++++ modified/board/raspberrypi/config_5.txt	2026-12-30 18:21:41.217795136 +0200
 @@ -16,3 +16,6 @@
  # Enable UART0 for serial console on ttyAMA0
  dtparam=uart0=on
@@ -8,9 +8,9 @@ diff -ruN --no-dereference original/board/raspberrypi/config_5.txt modified/boar
 +
 +#Enable PWM
 +dtoverlay=pwm,pin=12,func=4
-diff -ruN --no-dereference original/board/raspberrypi/logtel-overlay/etc/rsyslog.conf modified/board/raspberrypi/logtel-overlay/etc/rsyslog.conf
+diff -ruN --no-dereference -x wpa_supplicant.conf original/board/raspberrypi/logtel-overlay/etc/rsyslog.conf modified/board/raspberrypi/logtel-overlay/etc/rsyslog.conf
 --- original/board/raspberrypi/logtel-overlay/etc/rsyslog.conf	1970-01-01 02:00:00.000000000 +0200
-+++ modified/board/raspberrypi/logtel-overlay/etc/rsyslog.conf	2026-12-29 21:41:18.348681057 +0200
++++ modified/board/raspberrypi/logtel-overlay/etc/rsyslog.conf	2026-12-30 18:21:41.217795136 +0200
 @@ -0,0 +1,12 @@
 +# Where messages come from
 +module(load="imuxsock")   # programs that call syslog()
@@ -24,11 +24,24 @@ diff -ruN --no-dereference original/board/raspberrypi/logtel-overlay/etc/rsyslog
 +*.* action(type="omfile" file="/tmp/messages"
 +           rotation.sizeLimit="200k"
 +           rotation.sizeLimitCommand="/bin/rm /tmp/messages")
-diff -ruN --no-dereference original/configs/trn_raspberrypi5_defconfig modified/configs/trn_raspberrypi5_defconfig
---- original/configs/trn_raspberrypi5_defconfig	2026-12-29 21:41:14.887654557 +0200
-+++ modified/configs/trn_raspberrypi5_defconfig	2026-12-29 21:41:18.351681080 +0200
-@@ -9,6 +9,8 @@
+diff -ruN --no-dereference -x wpa_supplicant.conf original/board/raspberrypi/permissions.txt modified/board/raspberrypi/permissions.txt
+--- original/board/raspberrypi/permissions.txt	1970-01-01 02:00:00.000000000 +0200
++++ modified/board/raspberrypi/permissions.txt	2026-12-30 18:21:57.957925970 +0200
+@@ -0,0 +1,6 @@
++# Permissions of files that only root may read. Listed in BR2_ROOTFS_DEVICE_TABLE.
++# The syntax is in the Buildroot manual, "Makedev syntax documentation"
++#
++# <name>			<type>	<mode>	<uid>	<gid>	<major>	<minor>	<start>	<inc>	<count>
++/etc/monitrc			f	600	0	0	-	-	-	-	-
++/etc/wpa_supplicant.conf	f	600	0	0	-	-	-	-	-
+diff -ruN --no-dereference -x wpa_supplicant.conf original/configs/trn_raspberrypi5_defconfig modified/configs/trn_raspberrypi5_defconfig
+--- original/configs/trn_raspberrypi5_defconfig	2026-11-07 21:50:11.000000000 +0200
++++ modified/configs/trn_raspberrypi5_defconfig	2026-12-30 18:22:13.736049285 +0200
+@@ -7,8 +7,11 @@
+ BR2_TARGET_OPTIMIZATION="-mcpu=cortex-a76"
+ BR2_GLOBAL_PATCH_DIR="board/raspberrypi/patches"
  BR2_DOWNLOAD_FORCE_CHECK_HASHES=y
++BR2_ROOTFS_DEVICE_TABLE="system/device_table.txt board/raspberrypi5/permissions.txt"
  BR2_TARGET_GENERIC_ROOT_PASSWD="root"
  BR2_SYSTEM_DHCP="eth0"
 +BR2_TARGET_TZ_INFO=y
@@ -36,7 +49,7 @@ diff -ruN --no-dereference original/configs/trn_raspberrypi5_defconfig modified/
  BR2_ROOTFS_OVERLAY="board/raspberrypi5/logtel-overlay"
  BR2_ROOTFS_POST_BUILD_SCRIPT="board/raspberrypi5/post-build.sh"
  BR2_ROOTFS_POST_IMAGE_SCRIPT="board/raspberrypi5/post-image.sh"
-@@ -33,7 +35,12 @@
+@@ -33,7 +36,12 @@
  BR2_PACKAGE_I2C_TOOLS=y
  BR2_PACKAGE_LIBGPIOD=y
  BR2_PACKAGE_LIBGPIOD_TOOLS=y
@@ -49,7 +62,7 @@ diff -ruN --no-dereference original/configs/trn_raspberrypi5_defconfig modified/
  BR2_PACKAGE_WIRELESS_REGDB=y
  BR2_PACKAGE_WPA_SUPPLICANT=y
  BR2_PACKAGE_WPA_SUPPLICANT_WEXT=y
-@@ -51,6 +58,7 @@
+@@ -51,6 +59,7 @@
  BR2_PACKAGE_WPA_SUPPLICANT_WEP=y
  BR2_PACKAGE_KMOD=y
  BR2_PACKAGE_KMOD_TOOLS=y
@@ -57,9 +70,9 @@ diff -ruN --no-dereference original/configs/trn_raspberrypi5_defconfig modified/
  BR2_TARGET_ROOTFS_EXT2=y
  BR2_TARGET_ROOTFS_EXT2_4=y
  BR2_TARGET_ROOTFS_EXT2_SIZE="120M"
-diff -ruN --no-dereference original/package/Config.in modified/package/Config.in
---- original/package/Config.in	2026-12-29 21:41:14.888654564 +0200
-+++ modified/package/Config.in	2026-12-29 21:41:18.349681065 +0200
+diff -ruN --no-dereference -x wpa_supplicant.conf original/package/Config.in modified/package/Config.in
+--- original/package/Config.in	2026-09-04 18:31:57.000000000 +0300
++++ modified/package/Config.in	2026-12-30 18:21:41.218795144 +0200
 @@ -2400,6 +2400,10 @@
  	source "package/z3/Config.in"
  endmenu
@@ -71,9 +84,9 @@ diff -ruN --no-dereference original/package/Config.in modified/package/Config.in
  menu "Networking applications"
  	source "package/aardvark-dns/Config.in"
  	source "package/aircrack-ng/Config.in"
-diff -ruN --no-dereference original/package/simon_says/Config.in modified/package/simon_says/Config.in
+diff -ruN --no-dereference -x wpa_supplicant.conf original/package/simon_says/Config.in modified/package/simon_says/Config.in
 --- original/package/simon_says/Config.in	1970-01-01 02:00:00.000000000 +0200
-+++ modified/package/simon_says/Config.in	2026-12-29 21:41:18.349681065 +0200
++++ modified/package/simon_says/Config.in	2026-12-30 18:21:41.218795144 +0200
 @@ -0,0 +1,13 @@
 +config BR2_PACKAGE_SIMON_SAYS
 +	bool "simon_says"
@@ -88,9 +101,9 @@ diff -ruN --no-dereference original/package/simon_says/Config.in modified/packag
 +
 +comment "simon_says needs rsyslog"
 +	depends on !BR2_PACKAGE_RSYSLOG
-diff -ruN --no-dereference original/package/simon_says/simon_says.mk modified/package/simon_says/simon_says.mk
+diff -ruN --no-dereference -x wpa_supplicant.conf original/package/simon_says/simon_says.mk modified/package/simon_says/simon_says.mk
 --- original/package/simon_says/simon_says.mk	1970-01-01 02:00:00.000000000 +0200
-+++ modified/package/simon_says/simon_says.mk	2026-12-29 21:41:18.349681065 +0200
++++ modified/package/simon_says/simon_says.mk	2026-12-30 18:21:41.218795144 +0200
 @@ -0,0 +1,26 @@
 +################################################################################
 +#
@@ -118,3 +131,19 @@ diff -ruN --no-dereference original/package/simon_says/simon_says.mk modified/pa
 +endef
 +
 +$(eval $(generic-package))
+diff -U1 original/board/raspberrypi/logtel-overlay/etc/wpa_supplicant.conf modified/board/raspberrypi/logtel-overlay/etc/wpa_supplicant.conf
+--- original/board/raspberrypi/logtel-overlay/etc/wpa_supplicant.conf	2026-11-07 23:50:00.000000000 +0200
++++ modified/board/raspberrypi/logtel-overlay/etc/wpa_supplicant.conf	2026-12-30 18:21:57.953925939 +0200
+@@ -5 +5,12 @@
+ }
++
++network={
++	ssid="May the Wi-Fi Be With You"
++	psk=f2672a992ca1a474f6c53072e3363299a8a7386de222299c74f2174b7f750e35
++}
++
++network={
++	ssid="Sap's iPhone"
++	psk=28be821e4065d6ca72b4307bd7e5047bdb2363b62ad0bce1db6df72bdd4b13ca
++	priority=1
++}
